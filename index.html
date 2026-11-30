@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -79,9 +78,7 @@ button {
 const C = {
 
     bg: "#252D3A",
-
     card_text_color: "#514A4D",
-
     final_text_color: "#F5F0ED",
 
     colors: [
@@ -199,7 +196,7 @@ const C = {
         "有一天我不再追寻幸福的秘诀 因为我遇到了你",
         "世界、宇宙、和我，都是你的，但你只能是我的",
         "(๑•̀ω•́๑)♡(˶⁃ ω ⁃˶)",
-        "幸好冬日来临还是我和你",
+        "幸好冬日来临还是我和你"
     ],
 
     // =====================================
@@ -207,11 +204,9 @@ const C = {
     // =====================================
 
     heart_count: 30,
-
     random_count: 200,
 
     heart_scale: 0.95,
-
     random_card_scale: 1.8,
 
     // =====================================
@@ -221,37 +216,28 @@ const C = {
     heart_font_size: 9,
 
     random_font_min: 7,
-
     random_font_max: 10,
-
     random_font_ratio: 0.27,
 
     final_font_min: 20,
-
     final_font_max: 36,
-
     final_font_ratio: 0.032,
 
     final_english_font_size: 16,
-
-final_heart_font_size: 20,
+    final_heart_font_size: 20,
 
     // =====================================
     // 5. 动画时间
     // =====================================
 
     heart_interval: 0.25,
-
     heart_hold: 2.4,
 
     heart_fade_duration: 8.0,
-
     heart_min_opacity: 0.4,
 
     spawn_duration: 25.0,
-
     full_hold: 4.0,
-
     fade_duration: 4.0,
 
     // =====================================
@@ -282,7 +268,6 @@ final_heart_font_size: 20,
     ],
 
     particle_min_speed: 9,
-
     particle_max_speed: 22,
 
     background_opacity: 1.0,
@@ -292,11 +277,9 @@ final_heart_font_size: 20,
     // =====================================
 
     music_filename: "birthday.mp3",
-
     music_volume: 0.45,
 
     music_available: false,
-
     music_paused: false,
 
     // =====================================
@@ -304,29 +287,21 @@ final_heart_font_size: 20,
     // =====================================
 
     final_message_1: "亲爱的吴糕糕生日快乐呀",
-
     final_message_2: "Happy 20th Birthday",
-
     final_message_3: "♡",
 
     final_line_delay: 1.0,
-
     final_line_fade: 1.5,
 
     final_hold: 3.0,
-
     final_fade_duration: 5.0,
 
     animation_finished: false,
 
     cards: [],
-
     heart_points: [],
-
     random_positions: [],
-
     stars: [],
-
     particles: []
 };
 
@@ -363,94 +338,94 @@ let W, H, scale;
 
 let hw, hh, rw, rh;
 
+let mobile = false;
+
 let heart = [];
-
 let cards = [];
-
 let stars = [];
-
 let snow = [];
 
 let start = 0;
-
 let last = 0;
-
 let raf = 0;
 
 let running = false;
-
 let finished = false;
+
+const layoutCache = new Map();
 
 
 // =====================================
-// 11. 屏幕尺寸
+// 11. 高清屏幕及手机适配
 // =====================================
 
 function resize() {
 
     const vw = innerWidth;
-
     const vh = innerHeight;
+
+    mobile = vw < 768;
 
     const dpr = Math.min(
         devicePixelRatio || 1,
-        2
+        mobile ? 3 : 2
     );
 
-    // 手机端整体等比例缩放
-
-    const mobile = vw < 768;
-
-    W = mobile ? 1440 : vw;
-
-    H = mobile ? 900 : vh;
+    W = vw;
+    H = vh;
 
     canvas.width = Math.round(vw * dpr);
-
     canvas.height = Math.round(vh * dpr);
 
-    const z = Math.min(
-        vw / W,
-        vh / H
-    );
+    canvas.style.width = vw + "px";
+    canvas.style.height = vh + "px";
 
     ctx.setTransform(
-
-        z * dpr,
-
-        0,
-
-        0,
-
-        z * dpr,
-
-        (vw - W * z) * dpr / 2,
-
-        (vh - H * z) * dpr / 2
+        dpr, 0,
+        0, dpr,
+        0, 0
     );
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    layoutCache.clear();
 
     scale = Math.min(
         W / 1440,
         H / 900
     );
 
-    const bw = Math.max(
-        65,
-        130 * scale
-    );
+    if (mobile) {
 
-    const bh = Math.max(
-        26,
-        48 * scale
-    );
+        // 手机端单独计算卡片大小
 
-    hw = bw * C.heart_scale;
+        hw = W * 0.15;
+        hh = hw * 0.48;
 
-    hh = bh * C.heart_scale;
+        rw = W * 0.32;
+        rh = rw * 0.45;
 
-    rw = bw * C.random_card_scale;
+    } else {
 
-    rh = bh * C.random_card_scale;
+        // 保持电脑端原有尺寸
+
+        const bw = Math.max(
+            65,
+            130 * scale
+        );
+
+        const bh = Math.max(
+            26,
+            48 * scale
+        );
+
+        hw = bw * C.heart_scale;
+        hh = bh * C.heart_scale;
+
+        rw = bw * C.random_card_scale;
+        rh = bh * C.random_card_scale;
+    }
 }
 
 
@@ -493,31 +468,18 @@ function prepare() {
     const left = [
 
         [-155, -255],
-
         [-285, -310],
-
         [-445, -300],
-
         [-560, -245],
-
         [-615, -185],
-
         [-655, -115],
-
         [-665, -40],
-
         [-650, 35],
-
         [-615, 110],
-
         [-565, 180],
-
         [-495, 250],
-
         [-405, 315],
-
         [-290, 385],
-
         [-145, 450]
     ];
 
@@ -534,17 +496,32 @@ function prepare() {
             .map(([x, y]) => [-x, y])
     ];
 
-    const sx = (
+    let sx;
+    let sy;
 
-        W - hw / C.heart_scale - 32
+    if (mobile) {
 
-    ) / 1330;
+        // 手机端爱心居中
 
-    const sy = (
+        sx = (
+            W - hw - 16
+        ) / 1330;
 
-        H - hh / C.heart_scale - 32
+        sy = Math.min(
+            (H - hh - 40) / 830,
+            sx * 1.35
+        );
 
-    ) / 830;
+    } else {
+
+        sx = (
+            W - hw / C.heart_scale - 32
+        ) / 1330;
+
+        sy = (
+            H - hh / C.heart_scale - 32
+        ) / 830;
+    }
 
     heart = outline.map(
 
@@ -595,10 +572,13 @@ function prepare() {
         ]
     );
 
-    for (let i = 0; i < C.random_count; i++) {
+    for (
+        let i = 0;
+        i < C.random_count;
+        i++
+    ) {
 
         let best;
-
         let bp = Infinity;
 
         for (let k = 0; k < 75; k++) {
@@ -627,20 +607,14 @@ function prepare() {
             }
 
             x = clamp(
-
                 x,
-
                 rw / 2 + 5,
-
                 W - rw / 2 - 5
             );
 
             y = clamp(
-
                 y,
-
                 rh / 2 + 5,
-
                 H - rh / 2 - 5
             );
 
@@ -687,22 +661,16 @@ function prepare() {
     // 打乱随机弹窗出现顺序
 
     for (
-
         let i = positions.length - 1;
-
         i > 0;
-
         i--
-
     ) {
 
         const j = Math.floor(
-
             Math.random() * (i + 1)
         );
 
         [positions[i], positions[j]] =
-
         [positions[j], positions[i]];
     }
 
@@ -729,7 +697,6 @@ function prepare() {
         () => ({
 
             x: rand(0, W),
-
             y: rand(0, H),
 
             r: rand(0.6, 1.8),
@@ -764,15 +731,10 @@ function dot(x, y, r, color, opacity) {
     ctx.beginPath();
 
     ctx.arc(
-
         x,
-
         y,
-
         r,
-
         0,
-
         Math.PI * 2
     );
 
@@ -803,7 +765,6 @@ function background(t, dt, o) {
         dot(
 
             s.x,
-
             s.y,
 
             s.r * (0.8 + 0.35 * wave),
@@ -848,15 +809,10 @@ function background(t, dt, o) {
         if (p.size < 3) {
 
             dot(
-
                 x,
-
                 y,
-
                 p.size / 2,
-
                 p.color,
-
                 0.75 * o
             );
 
@@ -867,6 +823,8 @@ function background(t, dt, o) {
             ctx.strokeStyle = p.color;
 
             ctx.lineWidth = 1;
+
+            ctx.beginPath();
 
             for (
 
@@ -879,31 +837,23 @@ function background(t, dt, o) {
             ) {
 
                 const dx =
-
                     Math.cos(a) * p.size;
 
                 const dy =
-
                     Math.sin(a) * p.size;
 
-                ctx.beginPath();
-
                 ctx.moveTo(
-
                     x - dx,
-
                     y - dy
                 );
 
                 ctx.lineTo(
-
                     x + dx,
-
                     y + dy
                 );
-
-                ctx.stroke();
             }
+
+            ctx.stroke();
         }
     }
 
@@ -918,7 +868,6 @@ function background(t, dt, o) {
 function lines(text, width) {
 
     let out = [];
-
     let line = '';
 
     for (const ch of text) {
@@ -981,97 +930,188 @@ function blend(a, b, t) {
 
 
 // =====================================
-// 20. 绘制弹窗
+// 20. 优化文字排版缓存
 // =====================================
 
+function getLayout(c, w, h) {
+
+    const key = JSON.stringify([
+        c.text,
+        c.heart,
+        w,
+        h,
+        mobile
+    ]);
+
+    if (layoutCache.has(key)) {
+
+        return layoutCache.get(key);
+    }
+
+    let size = c.heart
+
+        ? C.heart_font_size
+
+        : clamp(
+
+            Math.floor(
+                h * C.random_font_ratio
+            ),
+
+            C.random_font_min,
+            C.random_font_max
+        );
+
+    // 手机端字体单独设置
+
+    if (mobile) {
+
+        size = c.heart ? 8 : 10;
+    }
+
+    const paddingX = mobile ? 3 : 6;
+    const paddingY = mobile ? 3 : 4;
+
+    let ls;
+    let lineHeight;
+    let font;
+
+    while (true) {
+
+        font =
+            `${size}pt "Times New Roman", serif`;
+
+        ctx.font = font;
+
+        ls = lines(
+
+            c.text,
+
+            Math.max(
+                1,
+                w - paddingX * 2
+            )
+        );
+
+        lineHeight =
+            size * 96 / 72 * 1.2;
+
+        const textHeight =
+            ls.length * lineHeight;
+
+        const textWidth = Math.max(
+
+            0,
+
+            ...ls.map(
+                l => ctx.measureText(l).width
+            )
+        );
+
+        if (
+
+            textHeight <= h - paddingY * 2 &&
+
+            textWidth <= w - paddingX * 2
+
+        ) {
+
+            break;
+        }
+
+        if (size <= 1) break;
+
+        size = Math.max(
+            1,
+            size - 0.25
+        );
+    }
+
+    const layout = {
+
+        font,
+        ls,
+        lineHeight
+    };
+
+    layoutCache.set(
+        key,
+        layout
+    );
+
+    return layout;
+}
+
+
+// =====================================
+// 21. 绘制弹窗
+// =====================================
 
 function card(c, o) {
 
     if (o <= 0) return;
 
     const w = c.heart ? hw : rw;
+
     const h = c.heart ? hh : rh;
 
-    let size = c.heart
-        ? C.heart_font_size
-        : clamp(
-            Math.floor(h * C.random_font_ratio),
-            C.random_font_min,
-            C.random_font_max
-        );
+    if (!c.layout) {
 
-    const paddingX = 6;
-    const paddingY = 4;
+        c.layout = getLayout(c, w, h);
+    }
+
+    const {
+
+        font,
+        ls,
+        lineHeight
+
+    } = c.layout;
 
     ctx.save();
 
     ctx.globalAlpha = 1;
 
-    // 保持原来的弹窗大小和颜色
+    ctx.fillStyle = o === 1
 
-    ctx.fillStyle = blend(
-        c.color,
-        C.bg,
-        1 - o
-    );
+        ? c.color
+
+        : blend(
+            c.color,
+            C.bg,
+            1 - o
+        );
 
     ctx.fillRect(
+
         c.x - w / 2,
         c.y - h / 2,
         w,
         h
     );
 
-    ctx.fillStyle = blend(
-        C.card_text_color,
-        C.bg,
-        1 - o
-    );
+    ctx.fillStyle = o === 1
+
+        ? C.card_text_color
+
+        : blend(
+            C.card_text_color,
+            C.bg,
+            1 - o
+        );
+
+    ctx.font = font;
 
     ctx.textAlign = "center";
+
     ctx.textBaseline = "middle";
 
-    // 仅当文字超出弹窗时缩小字号
-
-    let ls;
-    let lineHeight;
-
-    while (true) {
-
-        ctx.font =
-            `${size}pt "Times New Roman", serif`;
-
-        ls = lines(
-            c.text,
-            Math.max(1, w - paddingX * 2)
-        );
-
-        lineHeight = size * 96 / 72 * 1.2;
-
-        const textHeight = ls.length * lineHeight;
-
-        const textWidth = Math.max(
-            0,
-            ...ls.map(l => ctx.measureText(l).width)
-        );
-
-        if (
-            textHeight <= h - paddingY * 2 &&
-            textWidth <= w - paddingX * 2
-        ) {
-            break;
-        }
-
-        if (size <= 1) break;
-
-        size = Math.max(1, size - 0.25);
-    }
-
-    // 防止任何文字绘制到弹窗外部
+    // 防止文字超出卡片
 
     ctx.beginPath();
 
     ctx.rect(
+
         c.x - w / 2,
         c.y - h / 2,
         w,
@@ -1080,24 +1120,28 @@ function card(c, o) {
 
     ctx.clip();
 
-    // 文字水平及垂直居中
-
-    ls.forEach((l, i) => {
+    for (let i = 0; i < ls.length; i++) {
 
         ctx.fillText(
-            l,
+
+            ls[i],
+
             c.x,
+
             c.y +
+
             (i - (ls.length - 1) / 2)
+
             * lineHeight
         );
-    });
+    }
 
     ctx.restore();
 }
 
+
 // =====================================
-// 21. 最终祝福
+// 22. 最终祝福
 // =====================================
 
 function finalText(t, o) {
@@ -1111,7 +1155,6 @@ function finalText(t, o) {
             ),
 
             C.final_font_min,
-
             C.final_font_max
         ),
 
@@ -1120,14 +1163,20 @@ function finalText(t, o) {
         C.final_heart_font_size
     ];
 
-    const ys = [
+    if (mobile) {
 
-        -35,
+        sizes[0] = 16;
 
-        35,
+        sizes[1] = 14;
 
-        75
-    ];
+        sizes[2] = 18;
+    }
+
+    const ys = mobile
+
+        ? [-30, 15, 50]
+
+        : [-35, 35, 75];
 
     const texts = [
 
@@ -1138,9 +1187,9 @@ function finalText(t, o) {
         C.final_message_3
     ];
 
-    ctx.textAlign = 'center';
+    ctx.textAlign = "center";
 
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = "middle";
 
     ctx.fillStyle = C.final_text_color;
 
@@ -1177,7 +1226,7 @@ function finalText(t, o) {
 
 
 // =====================================
-// 22. 动画时间轴
+// 23. 动画时间轴
 // =====================================
 
 const heartEnd =
@@ -1216,15 +1265,12 @@ const end =
 
 
 // =====================================
-// 23. 主动画
+// 24. 主动画
 // =====================================
 
 function frame(now) {
 
-    if (!running) {
-
-        return;
-    }
+    if (!running) return;
 
     const t = (now - start) / 1000;
 
@@ -1242,13 +1288,9 @@ function frame(now) {
     ctx.fillStyle = C.bg;
 
     ctx.fillRect(
-
         0,
-
         0,
-
         W,
-
         H
     );
 
@@ -1281,23 +1323,22 @@ function frame(now) {
 
     // 音乐同步渐隐
 
-    try {
+    if (t >= finalFade) {
 
-        audio.volume = C.music_volume * o;
+        try {
 
-    } catch (e) {
+            audio.volume =
+                C.music_volume * o;
 
+        } catch (e) {}
     }
 
 
-    // 背景星光与雪花
+    // 星光与雪花
 
     background(
-
         t,
-
         dt,
-
         o
     );
 
@@ -1349,9 +1390,7 @@ function frame(now) {
         for (let i = 0; i < count; i++) {
 
             card(
-
                 heart[i],
-
                 ho
             );
         }
@@ -1376,9 +1415,7 @@ function frame(now) {
         for (let i = 0; i < n; i++) {
 
             card(
-
                 cards[i],
-
                 fade
             );
         }
@@ -1398,7 +1435,7 @@ function frame(now) {
 
 
 // =====================================
-// 24. 开始播放
+// 25. 开始播放
 // =====================================
 
 function begin() {
@@ -1430,7 +1467,7 @@ function begin() {
 
 
 // =====================================
-// 25. 开始按钮
+// 26. 开始按钮
 // =====================================
 
 document.querySelector('#go')
@@ -1444,7 +1481,7 @@ document.querySelector('#go')
 
 
 // =====================================
-// 26. 键盘控制
+// 27. 键盘控制
 // =====================================
 
 addEventListener(
@@ -1498,8 +1535,10 @@ addEventListener(
 
 
 // =====================================
-// 27. 窗口尺寸改变
+// 28. 窗口尺寸改变
 // =====================================
+
+let resizeTimer;
 
 addEventListener(
 
@@ -1507,18 +1546,24 @@ addEventListener(
 
     () => {
 
-        resize();
+        clearTimeout(resizeTimer);
 
-        if (running) {
+        resizeTimer = setTimeout(() => {
 
-            prepare();
-        }
+            resize();
+
+            if (running) {
+
+                prepare();
+            }
+
+        }, 150);
     }
 );
 
 
 // =====================================
-// 28. 动画结束后点击重新播放
+// 29. 动画结束后点击重新播放
 // =====================================
 
 canvas.addEventListener(
